@@ -1,0 +1,123 @@
+version: 2.1
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Reusable executors
+# ─────────────────────────────────────────────────────────────────────────────
+executors:
+  java17:
+    docker:
+      - image: cimg/openjdk:17.0
+    working_directory: ~/project
+    environment:
+      MAVEN_OPTS: "-Xmx1024m"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Reusable commands
+# ─────────────────────────────────────────────────────────────────────────────
+commands:
+  restore_maven_cache:
+    description: "Restore Maven dependency cache"
+    steps:
+      - restore_cache:
+          keys:
+            - maven-deps-v1-{{ checksum "pom.xml" }}
+            - maven-deps-v1-
+
+  save_maven_cache:
+    description: "Save Maven dependency cache"
+    steps:
+      - save_cache:
+          key: maven-deps-v1-{{ checksum "pom.xml" }}
+          paths:
+            - ~/.m2/repository
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Jobs
+# ─────────────────────────────────────────────────────────────────────────────
+jobs:
+
+  # ---------------------------------------------------------------------------
+  # 1. BUILD – compile sources and validate project structure
+  # ---------------------------------------------------------------------------
+  build:
+    executor: java17
+    steps:
+      - checkout
+      - restore_maven_cache
+      - run:
+          name: "Print Java & Maven versions"
+          command: |
+            java -version
+            mvn --version
+      - run:
+          name: "Compile source code"
+          command: mvn compile -B
+      - save_maven_cache
+      - persist_to_workspace:
+          root: ~/project
+          paths:
+            - .
+
+  # ---------------------------------------------------------------------------
+  # 2. TEST – run all unit and integration tests
+  # ---------------------------------------------------------------------------
+  test:
+    executor: java17
+    steps:
+      - attach_workspace:
+          at: ~/project
+      - restore_maven_cache
+      - run:
+          name: "Run tests"
+          command: mvn test -B -Dspring.profiles.active=test
+      - store_test_results:
+          path: target/surefire-reports
+      - store_artifacts:
+          path: target/surefire-reports
+          destination: test-reports
+
+  # ---------------------------------------------------------------------------
+  # 3. PACKAGE – create the executable JAR (skip tests; already run above)
+  # ---------------------------------------------------------------------------
+  package:
+    executor: java17
+    steps:
+      - attach_workspace:
+          at: ~/project
+      - restore_maven_cache
+      - run:
+          name: "Package application JAR"
+          command: mvn package -B -DskipTests
+      - store_artifacts:
+          path: target/*.jar
+          destination: artifacts
+      - persist_to_workspace:
+          root: ~/project
+          paths:
+            - target
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Workflows
+# ─────────────────────────────────────────────────────────────────────────────
+workflows:
+  version: 2
+  build-test-package:
+    jobs:
+      - build:
+          filters:
+            branches:
+              only: /.*/   # run on every branch
+
+      - test:
+          requires:
+            - build
+
+      - package:
+          requires:
+            - test
+          filters:
+            branches:
+              only:
+                - main
+                - master
+                - /release\/.*/   # also package release/* branches

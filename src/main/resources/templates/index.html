@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J2EE Spring Boot Demo - Products</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; color: #333; }
+        header { background: #2c3e50; color: #fff; padding: 1.2rem 2rem; display: flex; align-items: center; gap: 1rem; }
+        header h1 { font-size: 1.5rem; }
+        header span { font-size: 0.85rem; opacity: 0.7; }
+        .container { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
+        .stats { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .stat-card { background: #fff; border-radius: 8px; padding: 1rem 1.5rem; flex: 1;
+                     min-width: 160px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+        .stat-card .label { font-size: 0.78rem; color: #888; text-transform: uppercase; letter-spacing: .05em; }
+        .stat-card .value { font-size: 2rem; font-weight: 700; color: #2c3e50; margin-top: .25rem; }
+        .card { background: #fff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+        .card h2 { margin-bottom: 1rem; font-size: 1.1rem; color: #2c3e50; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        thead th { background: #2c3e50; color: #fff; padding: .65rem 1rem; text-align: left; }
+        tbody tr:nth-child(even) { background: #f8f9fa; }
+        tbody td { padding: .65rem 1rem; border-bottom: 1px solid #e9ecef; vertical-align: middle; }
+        .badge { display: inline-block; padding: .2rem .55rem; border-radius: 20px; font-size: .75rem; font-weight: 600; }
+        .badge-green { background: #d4edda; color: #155724; }
+        .badge-red   { background: #f8d7da; color: #721c24; }
+        .api-links { margin-top: 1.5rem; }
+        .api-links h2 { margin-bottom: .75rem; font-size: 1.1rem; color: #2c3e50; }
+        .api-links ul { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; }
+        .api-links a { display: inline-block; background: #3498db; color: #fff; padding: .4rem .9rem;
+                       border-radius: 4px; text-decoration: none; font-size: .85rem; transition: background .2s; }
+        .api-links a:hover { background: #2980b9; }
+        .empty { text-align: center; padding: 2rem; color: #999; }
+        footer { text-align: center; padding: 1.5rem; color: #aaa; font-size: .8rem; margin-top: 2rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>J2EE Spring Boot Demo</h1>
+    <span>Spring Boot 3 &bull; JPA/Hibernate &bull; Thymeleaf &bull; H2</span>
+</header>
+
+<div class="container">
+
+    <!-- Stats -->
+    <div class="stats">
+        <div class="stat-card">
+            <div class="label">Total Products</div>
+            <div class="value" th:text="${totalProducts}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">In Stock</div>
+            <div class="value" th:text="${inStockCount}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="label">Out of Stock</div>
+            <div class="value" th:text="${totalProducts - inStockCount}">0</div>
+        </div>
+    </div>
+
+    <!-- Product Table -->
+    <div class="card">
+        <h2>Product Catalogue</h2>
+        <div th:if="${#lists.isEmpty(products)}" class="empty">
+            No products found. Use the REST API to add some.
+        </div>
+        <table th:unless="${#lists.isEmpty(products)}">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="product : ${products}">
+                    <td th:text="${product.id}">1</td>
+                    <td th:text="${product.name}">Product Name</td>
+                    <td th:text="${product.description ?: '-'}">Description</td>
+                    <td th:text="'$' + ${#numbers.formatDecimal(product.price, 1, 2)}">$0.00</td>
+                    <td th:text="${product.stockQuantity}">0</td>
+                    <td>
+                        <span th:if="${product.stockQuantity > 0}"
+                              class="badge badge-green">In Stock</span>
+                        <span th:unless="${product.stockQuantity > 0}"
+                              class="badge badge-red">Out of Stock</span>
+                    </td>
+                    <td th:text="${#temporals.format(product.createdAt, 'yyyy-MM-dd HH:mm')}">2024-01-01</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- API Quick Links -->
+    <div class="card api-links" style="margin-top:1.5rem;">
+        <h2>REST API Endpoints</h2>
+        <ul>
+            <li><a href="/api/products" target="_blank">GET /api/products</a></li>
+            <li><a href="/api/products/in-stock" target="_blank">GET /api/products/in-stock</a></li>
+            <li><a href="/api/products/search?q=demo" target="_blank">GET /api/products/search?q=demo</a></li>
+            <li><a href="/api/products/by-max-price?max=100" target="_blank">GET /api/products/by-max-price?max=100</a></li>
+            <li><a href="/h2-console" target="_blank">H2 Console</a></li>
+        </ul>
+    </div>
+
+</div>
+
+<footer>
+    J2EE Spring Boot Demo &mdash; Spring Boot 3.2 &bull; Java 17 &bull; H2 &bull; CircleCI
+</footer>
+
+</body>
+</html>
