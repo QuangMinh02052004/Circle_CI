@@ -1,8 +1,0 @@
-com/demo/j2ee/DemoApplication.class
-com/demo/j2ee/DataInitializer.class
-com/demo/j2ee/service/ProductService.class
-com/demo/j2ee/model/Product.class
-com/demo/j2ee/controller/ProductController.class
-com/demo/j2ee/model/Product$ProductBuilder.class
-com/demo/j2ee/controller/HomeController.class
-com/demo/j2ee/repository/ProductRepository.class
